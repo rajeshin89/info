@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src https://cloudflareinsights.com; base-uri 'none'; form-action 'none'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <link rel="canonical" href="https://www.rajeshr2r.com/SOSAPP.html">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Social Score — AI Risk Assessment</title>
+    <link rel="icon" type="image/png" href="favicon.png" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style.css" />
+    <script src="vendor/lucide.min.js"></script>
+    <style>
+        /* Score card */
+        .score-card {
+            background: var(--ink);
+            color: #fff;
+            border-radius: var(--r-lg);
+            padding: 28px 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: background .4s ease;
+        }
+        .score-card::after {
+            content: '';
+            position: absolute;
+            right: -40px; top: -40px;
+            width: 120px; height: 120px;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.05);
+        }
+        .score-label { font-size: 11px; font-weight: 600; opacity: .65; letter-spacing: .12em; text-transform: uppercase; }
+        .score-value { font-size: 56px; font-weight: 800; letter-spacing: -0.03em; margin-top: 4px; line-height: 1; }
+        .score-level { font-size: 16px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; margin-top: 6px; }
+
+        /* Risk signals — muted semantic colors over neutral base */
+        .risk-low    { background: var(--ink); }
+        .risk-medium { background: #525252; }
+        .risk-high   { background: #1a1a1a; }
+        .risk-low .score-level    { color: #d1fae5; }
+        .risk-medium .score-level { color: #fde68a; }
+        .risk-high .score-level   { color: #fecaca; }
+
+        .tab-row { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin-bottom: 24px; }
+        .tab-btn {
+            padding: 10px 16px;
+            font-size: 13px; font-weight: 600;
+            color: var(--muted);
+            border-bottom: 2px solid transparent;
+            margin-bottom: -1px;
+            transition: all .15s ease;
+            cursor: pointer;
+            display: inline-flex; align-items: center; gap: 6px;
+        }
+        .tab-btn:hover { color: var(--ink); }
+        .tab-btn.active { color: var(--ink); border-bottom-color: var(--ink); }
+
+        .metric-row {
+            padding: 14px 0;
+            border-bottom: 1px solid var(--border);
+        }
+        .metric-row:last-child { border-bottom: none; }
+        .metric-head {
+            display: flex; align-items: center; justify-content: space-between;
+            gap: 10px;
+        }
+        .metric-name {
+            font-size: 13.5px; font-weight: 600; color: var(--ink-2);
+            display: flex; align-items: center; gap: 8px;
+        }
+        .metric-name svg { width: 14px; height: 14px; color: var(--muted); }
+        .metric-value { font-size: 16px; font-weight: 800; color: var(--ink); }
+        .metric-value.r-low    { color: #166534; }
+        .metric-value.r-med    { color: #92400e; }
+        .metric-value.r-high   { color: #991b1b; }
+        .metric-desc { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+        .input-row {
+            display: flex; gap: 10px; flex-wrap: wrap;
+        }
+        .select {
+            flex: 1;
+            min-width: 200px;
+            padding: 10px 14px;
+            background: var(--surface);
+            border: 1px solid var(--border-strong);
+            border-radius: var(--r-md);
+            font-size: 14px;
+            color: var(--ink);
+            outline: none;
+            transition: border-color .15s ease;
+        }
+        .select:focus { border-color: var(--ink); }
+
+        .recommendation {
+            margin-top: 20px;
+            padding: 14px 16px;
+            background: var(--surface-2);
+            border-left: 3px solid var(--ink);
+            border-radius: 0 var(--r-md) var(--r-md) 0;
+        }
+        .recommendation-title { font-size: 13px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+        .recommendation-text { font-size: 13px; color: var(--ink-2); margin-top: 6px; line-height: 1.55; }
+
+        .self-summary {
+            background: var(--ink);
+            color: #fff;
+            border-radius: var(--r-lg);
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 24px;
+        }
+        .self-tip {
+            display: flex; gap: 14px;
+            padding: 14px 16px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--r-md);
+            margin-bottom: 10px;
+        }
+        .self-tip-icon {
+            width: 32px; height: 32px;
+            border-radius: var(--r-sm);
+            background: var(--surface-2);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--ink);
+            flex-shrink: 0;
+        }
+
+        .empty-state {
+            margin-top: 40px;
+            text-align: center;
+            padding: 48px 24px;
+            border: 1px dashed var(--border-strong);
+            border-radius: var(--r-lg);
+            color: var(--muted);
+        }
+        .loading-bar {
+            display: none;
+            margin-top: 20px;
+            padding: 12px 16px;
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            border-radius: var(--r-md);
+            text-align: center;
+            font-size: 13px;
+            color: var(--ink-2);
+        }
+        .loading-bar.show { display: block; }
+        .spinner {
+            display: inline-block;
+            width: 14px; height: 14px;
+            border: 2px solid var(--border-strong);
+            border-top-color: var(--ink);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <a href="index.html#prototypes" class="back-chip" title="Back to portfolio">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        Back to Portfolio
+    </a>
+
+    <main class="container section" style="padding-top: 56px; max-width: 1000px;">
+
+        <header style="text-align: center; margin-bottom: 32px;">
+            <span class="eyebrow">Prototype · Dashboard · Risk &amp; Trust</span>
+            <h1 class="h-display mt-3">SOS — Security &amp; Behavior Component</h1>
+            <p class="muted mt-3" style="font-size: 15px; max-width: 600px; margin-left: auto; margin-right: auto;">
+                AI-driven risk assessment for platform companies — detecting bot and malicious user activity through composite behavioural signals.
+            </p>
+        </header>
+
+        <!-- Input panel -->
+        <div class="card card-body-lg">
+            <p style="font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 12px;">
+                <i data-lucide="user-search" style="width:16px; height:16px;"></i>
+                Select user account for analysis
+            </p>
+            <div class="input-row">
+                <select id="userIdInput" class="select">
+                    <option value="" disabled selected>— Select a user to analyze —</option>
+                    <option value="user_1">Aria</option>
+                    <option value="user_2">Ben</option>
+                    <option value="user_3">Chloe</option>
+                    <option value="user_4">David</option>
+                    <option value="user_5">Emily</option>
+                    <option value="user_6">Finn</option>
+                    <option value="user_7">Grace</option>
+                    <option value="user_8">Henry</option>
+                    <option value="user_9">Ivy</option>
+                    <option value="user_10">Jake</option>
+                </select>
+                <button id="analyzeButton" class="btn btn-primary btn-lg">Run SOS Scan</button>
+            </div>
+            <p id="error-message" style="display: none; font-size: 12px; color: #991b1b; margin-top: 8px;">Please select a user from the dropdown.</p>
+
+            <div id="loadingIndicator" class="loading-bar">
+                <span class="spinner"></span>
+                Running deep AI analysis — incorporating Digital Footprint and Political Polarity factors…
+            </div>
+        </div>
+
+        <!-- Results -->
+        <div id="resultsContainer" style="display: none; margin-top: 32px;">
+
+            <div class="tab-row">
+                <button id="tabAnalyst" onclick="switchView('analyst')" class="tab-btn active">
+                    <i data-lucide="database" style="width:14px; height:14px;"></i> Platform Analyst View
+                </button>
+                <button id="tabSelf" onclick="switchView('self')" class="tab-btn">
+                    <i data-lucide="user" style="width:14px; height:14px;"></i> User Self-Analysis
+                </button>
+            </div>
+
+            <!-- Analyst View -->
+            <div id="analystView" class="split split-l" style="gap: 20px;">
+
+                <!-- Score Card -->
+                <div>
+                    <p class="eyebrow" style="margin-bottom: 10px;">Social Operating Score (SOS)</p>
+                    <div id="sosScoreCard" class="score-card">
+                        <p class="score-label">Risk Index (0–100)</p>
+                        <p class="score-value" id="finalSosScore">--</p>
+                        <p class="score-level" id="riskLevelText">--</p>
+                    </div>
+                    <p class="muted mt-3" style="font-size: 12px;">SOS is a composite index. Higher is better (safer / more organic).</p>
+                </div>
+
+                <!-- Metrics Panel -->
+                <div class="card card-body-lg">
+                    <p style="font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 8px; margin-bottom: 8px;">
+                        <i data-lucide="layout-list" style="width:14px; height:14px;"></i> AI &amp; Behavior Metrics
+                    </p>
+                    <div id="metricsContainer"></div>
+
+                    <div class="recommendation">
+                        <p class="recommendation-title"><i data-lucide="alert-triangle" style="width:14px; height:14px;"></i> Platform action recommended</p>
+                        <p id="recommendationText" class="recommendation-text">…</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Self-Analysis View -->
+            <div id="selfAnalysisView" style="display: none;">
+                <p class="eyebrow">Your digital wellness report</p>
+                <h2 class="h-2 mt-2" style="margin-bottom: 16px;">Engagement and social health, explained.</h2>
+
+                <div class="self-summary">
+                    <div>
+                        <p style="font-size: 11px; opacity: .7; text-transform: uppercase; letter-spacing: .1em;">Your current SOS</p>
+                        <p style="font-size: 40px; font-weight: 800; letter-spacing: -0.02em; margin-top: 4px;" id="selfSosScore">--</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <p style="font-size: 11px; opacity: .7; text-transform: uppercase; letter-spacing: .1em;">Risk level</p>
+                        <p style="font-size: 16px; font-weight: 700; margin-top: 4px;" id="selfRiskText">--</p>
+                    </div>
+                </div>
+
+                <div id="selfAnalysisMetrics"></div>
+
+                <div class="card card-body" style="margin-top: 20px;">
+                    <p style="font-size: 13px; font-weight: 700; display: flex; align-items: center; gap: 6px;">
+                        <i data-lucide="lightbulb" style="width:14px; height:14px;"></i> Quick tips for improvement
+                    </p>
+                    <ul style="font-size: 13px; color: var(--ink-2); margin-top: 8px; padding-left: 20px;">
+                        <li style="margin-bottom: 4px;">Increase positive comments to boost your Goodwill Score.</li>
+                        <li style="margin-bottom: 4px;">Avoid sharing overly polarising or one-sided political content.</li>
+                        <li style="margin-bottom: 4px;">Link verified external social profiles to improve Digital Footprint.</li>
+                        <li>Engage with content consistently, rather than in large short bursts.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Initial empty state -->
+        <div id="initialMessage" class="empty-state">
+            <i data-lucide="monitor-dot" style="width:24px; height:24px; margin: 0 auto 12px; display:block;"></i>
+            <p style="font-size: 14px; color: var(--ink-2);">Select a user from the dropdown above and click <strong>Run SOS Scan</strong> to begin.</p>
+            <p style="font-size: 12px; margin-top: 6px;">This component helps platforms secure their site and protect organic users by detecting anomalies and bot behaviour.</p>
+        </div>
+
+        <div style="text-align:center; margin-top: 56px;">
+            <a href="index.html#prototypes" class="btn btn-ghost">← Back to all prototypes</a>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="footer-inner">
+            <p class="footer-text">© 2026 Rajesh Kumar Kandasamy</p>
+            <p class="footer-text">Prototype · Social Score</p>
+        </div>
+    </footer>
+
+    <script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (window.lucide) lucide.createIcons();
+
+        const userIdInput = document.getElementById('userIdInput');
+        const analyzeButton = document.getElementById('analyzeButton');
+        const loadingIndicator = document.getElementById('loadingIndicator');
+        const resultsContainer = document.getElementById('resultsContainer');
+        const initialMessage = document.getElementById('initialMessage');
+        const errorMessage = document.getElementById('error-message');
+
+        const analystView = document.getElementById('analystView');
+        const finalSosScore = document.getElementById('finalSosScore');
+        const riskLevelText = document.getElementById('riskLevelText');
+        const sosScoreCard = document.getElementById('sosScoreCard');
+        const metricsContainer = document.getElementById('metricsContainer');
+        const recommendationText = document.getElementById('recommendationText');
+
+        const selfAnalysisView = document.getElementById('selfAnalysisView');
+        const selfSosScore = document.getElementById('selfSosScore');
+        const selfRiskText = document.getElementById('selfRiskText');
+        const selfAnalysisMetrics = document.getElementById('selfAnalysisMetrics');
+
+        const tabAnalyst = document.getElementById('tabAnalyst');
+        const tabSelf = document.getElementById('tabSelf');
+
+        const simulatedUserData = {
+            'user_1': { name: "Aria", SentimentScore: 0.98, FrequencyScore: 0.95, SpamFlagCount: 0, BotLikelihood: 0.02, PoliticalPolarity: 0.05, VideoInteractionRate: 0.98, SocialMediaFootprint: 0.95 },
+            'user_2': { name: "Ben", SentimentScore: 0.85, FrequencyScore: 0.90, SpamFlagCount: 1, BotLikelihood: 0.05, PoliticalPolarity: 0.15, VideoInteractionRate: 0.85, SocialMediaFootprint: 0.80 },
+            'user_3': { name: "Chloe", SentimentScore: 0.70, FrequencyScore: 0.80, SpamFlagCount: 2, BotLikelihood: 0.15, PoliticalPolarity: 0.20, VideoInteractionRate: 0.70, SocialMediaFootprint: 0.75 },
+            'user_4': { name: "David", SentimentScore: 0.60, FrequencyScore: 0.75, SpamFlagCount: 4, BotLikelihood: 0.30, PoliticalPolarity: 0.35, VideoInteractionRate: 0.55, SocialMediaFootprint: 0.60 },
+            'user_5': { name: "Emily", SentimentScore: 0.55, FrequencyScore: 0.85, SpamFlagCount: 5, BotLikelihood: 0.25, PoliticalPolarity: 0.40, VideoInteractionRate: 0.65, SocialMediaFootprint: 0.50 },
+            'user_6': { name: "Finn", SentimentScore: 0.45, FrequencyScore: 0.65, SpamFlagCount: 6, BotLikelihood: 0.40, PoliticalPolarity: 0.50, VideoInteractionRate: 0.50, SocialMediaFootprint: 0.40 },
+            'user_7': { name: "Grace", SentimentScore: 0.35, FrequencyScore: 0.50, SpamFlagCount: 7, BotLikelihood: 0.55, PoliticalPolarity: 0.65, VideoInteractionRate: 0.35, SocialMediaFootprint: 0.30 },
+            'user_8': { name: "Henry", SentimentScore: 0.20, FrequencyScore: 0.40, SpamFlagCount: 8, BotLikelihood: 0.70, PoliticalPolarity: 0.75, VideoInteractionRate: 0.25, SocialMediaFootprint: 0.20 },
+            'user_9': { name: "Ivy", SentimentScore: 0.10, FrequencyScore: 0.30, SpamFlagCount: 9, BotLikelihood: 0.85, PoliticalPolarity: 0.80, VideoInteractionRate: 0.15, SocialMediaFootprint: 0.15 },
+            'user_10': { name: "Jake", SentimentScore: 0.05, FrequencyScore: 0.10, SpamFlagCount: 10, BotLikelihood: 0.95, PoliticalPolarity: 0.90, VideoInteractionRate: 0.10, SocialMediaFootprint: 0.10 },
+            'default': { name: "Default", SentimentScore: 0.50, FrequencyScore: 0.50, SpamFlagCount: 5, BotLikelihood: 0.50, PoliticalPolarity: 0.50, VideoInteractionRate: 0.50, SocialMediaFootprint: 0.50 }
+        };
+
+        const SOS_WEIGHTS = { SENTIMENT: 25, FREQUENCY: 5, SPAM: 30, BOT: 15, POLARITY: 15, INTERACTION: 5, FOOTPRINT: 5 };
+
+        function calculateSOS(d) {
+            const spamScore = 1.0 - (d.SpamFlagCount / 10.0);
+            const botScore = 1.0 - d.BotLikelihood;
+            const polarityScore = 1.0 - d.PoliticalPolarity;
+            const sos = (SOS_WEIGHTS.SENTIMENT * d.SentimentScore) +
+                        (SOS_WEIGHTS.FREQUENCY * d.FrequencyScore) +
+                        (SOS_WEIGHTS.SPAM * spamScore) +
+                        (SOS_WEIGHTS.BOT * botScore) +
+                        (SOS_WEIGHTS.POLARITY * polarityScore) +
+                        (SOS_WEIGHTS.INTERACTION * d.VideoInteractionRate) +
+                        (SOS_WEIGHTS.FOOTPRINT * d.SocialMediaFootprint);
+            return Math.round(Math.min(100, Math.max(0, sos)));
+        }
+
+        function getRiskAssessment(score) {
+            if (score >= 80) return {
+                level: "LOW RISK", colorClass: "risk-low",
+                recommendation: "This individual shows high organic goodwill and low risk signals across all digital factors. Recommended action: standard user permissions, allow full access, and potentially flag for positive engagement."
+            };
+            if (score >= 50) return {
+                level: "MEDIUM RISK", colorClass: "risk-medium",
+                recommendation: "Profile exhibits mixed signals (e.g., high frequency but moderate spam flags or high political polarity). Recommended action: monitor closely, implement rate limiting on commenting / posting, and require captcha verification."
+            };
+            return {
+                level: "HIGH RISK", colorClass: "risk-high",
+                recommendation: "Significant risk factors detected (high spam, poor goodwill, high bot likelihood, and problematic digital factors). Recommended action: immediate account review, temporary lock or shadow-banning, and block automated API access."
+            };
+        }
+
+        function riskClass(value, lowThreshold, midThreshold, inverted = false) {
+            // inverted = lower is better (spam, bot, polarity)
+            if (inverted) {
+                if (value > midThreshold) return 'r-high';
+                if (value > lowThreshold) return 'r-med';
+                return 'r-low';
+            } else {
+                if (value < lowThreshold) return 'r-high';
+                if (value < midThreshold) return 'r-med';
+                return 'r-low';
+            }
+        }
+
+        function renderAnalystMetrics(d) {
+            metricsContainer.innerHTML = '';
+            const metrics = [
+                { title: "Goodwill / Sentiment Score", icon: "smile", weight: SOS_WEIGHTS.SENTIMENT, value: `${(d.SentimentScore*100).toFixed(0)}%`, desc: "NLP analysis of commenting word and interaction history.", risk: riskClass(d.SentimentScore, 0.4, 0.7) },
+                { title: "Spam / Phishing Activity Flags", icon: "flag", weight: SOS_WEIGHTS.SPAM, value: `${d.SpamFlagCount}/10`, desc: "Count of system-flagged violations (strongest inverse correlation with SOS).", risk: riskClass(d.SpamFlagCount, 3, 6, true) },
+                { title: "Bot Likelihood Model Output", icon: "zap", weight: SOS_WEIGHTS.BOT, value: `${(d.BotLikelihood*100).toFixed(0)}%`, desc: "Probability that behaviour is automated (timing / API patterns).", risk: riskClass(d.BotLikelihood, 0.2, 0.5, true) },
+                { title: "Political Polarity Index", icon: "gavel", weight: SOS_WEIGHTS.POLARITY, value: `${(d.PoliticalPolarity*100).toFixed(0)}%`, desc: "Degree of one-sided / extreme political content (higher = worse).", risk: riskClass(d.PoliticalPolarity, 0.3, 0.6, true) },
+                { title: "Video Interaction Rate", icon: "youtube", weight: SOS_WEIGHTS.INTERACTION, value: `${(d.VideoInteractionRate*100).toFixed(0)}%`, desc: "Ratio of videos commented / reviewed vs. purely viewed.", risk: riskClass(d.VideoInteractionRate, 0.4, 0.7) },
+                { title: "Social Media Footprint", icon: "users", weight: SOS_WEIGHTS.FOOTPRINT, value: `${(d.SocialMediaFootprint*100).toFixed(0)}%`, desc: "Breadth and verification of linked external social accounts.", risk: riskClass(d.SocialMediaFootprint, 0.4, 0.7) },
+                { title: "Usage Frequency / Consistency", icon: "activity", weight: SOS_WEIGHTS.FREQUENCY, value: `${(d.FrequencyScore*100).toFixed(0)}%`, desc: "Consistent, human-like login and usage frequency over time.", risk: riskClass(d.FrequencyScore, 0.4, 0.7) }
+            ];
+            metrics.forEach(m => {
+                metricsContainer.insertAdjacentHTML('beforeend', `
+                    <div class="metric-row">
+                        <div class="metric-head">
+                            <span class="metric-name"><i data-lucide="${m.icon}"></i> ${m.title} <span class="muted" style="font-size:11px;">· weight ${m.weight}%</span></span>
+                            <span class="metric-value ${m.risk}">${m.value}</span>
+                        </div>
+                        <p class="metric-desc">${m.desc}</p>
+                    </div>
+                `);
+            });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        function renderSelfAnalysis(d, sosScore, assessment) {
+            selfSosScore.textContent = sosScore;
+            selfRiskText.textContent = assessment.level;
+            selfAnalysisMetrics.innerHTML = '';
+            const selfMetrics = [
+                { title: "Community Goodwill", icon: "smile", value: `${(d.SentimentScore*100).toFixed(0)}%`, tip: d.SentimentScore < 0.7 ? 'Focus on constructive and positive contributions.' : 'Excellent — your positivity helps the community.' },
+                { title: "Identity Trust Score", icon: "users", value: `${(d.SocialMediaFootprint*100).toFixed(0)}%`, tip: d.SocialMediaFootprint < 0.5 ? 'Consider linking and verifying more external accounts.' : 'Your digital footprint is broad and stable.' },
+                { title: "Engagement Quality", icon: "youtube", value: `${(d.VideoInteractionRate*100).toFixed(0)}%`, tip: d.VideoInteractionRate < 0.5 ? 'Try leaving more comments or reviews on content you consume.' : 'You are an actively engaged content consumer.' },
+                { title: "Content Neutrality", icon: "gavel", value: `${(100 - (d.PoliticalPolarity*100)).toFixed(0)}%`, tip: d.PoliticalPolarity > 0.3 ? 'Your content may be overly polarised. Seek common ground.' : 'Your contributions are balanced and broadly appealing.' }
+            ];
+            selfMetrics.forEach(m => {
+                selfAnalysisMetrics.insertAdjacentHTML('beforeend', `
+                    <div class="self-tip">
+                        <div class="self-tip-icon"><i data-lucide="${m.icon}" style="width:14px; height:14px;"></i></div>
+                        <div style="flex:1;">
+                            <p style="font-size:13.5px; font-weight:700;">${m.title} — ${m.value}</p>
+                            <p style="font-size:12.5px; color: var(--muted); margin-top: 3px;">${m.tip}</p>
+                        </div>
+                    </div>
+                `);
+            });
+            if (window.lucide) lucide.createIcons();
+        }
+
+        window.switchView = (viewId) => {
+            tabAnalyst.classList.remove('active');
+            tabSelf.classList.remove('active');
+            analystView.style.display = 'none';
+            selfAnalysisView.style.display = 'none';
+            if (viewId === 'analyst') { tabAnalyst.classList.add('active'); analystView.style.display = 'grid'; }
+            else { tabSelf.classList.add('active'); selfAnalysisView.style.display = 'block'; }
+        };
+
+        analyzeButton.addEventListener('click', () => {
+            const userId = userIdInput.value;
+            errorMessage.style.display = 'none';
+            if (!userId) { errorMessage.style.display = 'block'; return; }
+
+            initialMessage.style.display = 'none';
+            resultsContainer.style.display = 'none';
+            loadingIndicator.classList.add('show');
+
+            setTimeout(() => {
+                loadingIndicator.classList.remove('show');
+                const userData = simulatedUserData[userId] || simulatedUserData['default'];
+                const sosScore = calculateSOS(userData);
+                const assessment = getRiskAssessment(sosScore);
+
+                finalSosScore.textContent = sosScore;
+                riskLevelText.textContent = assessment.level;
+                sosScoreCard.classList.remove('risk-low', 'risk-medium', 'risk-high');
+                sosScoreCard.classList.add(assessment.colorClass);
+
+                recommendationText.textContent = assessment.recommendation;
+                renderAnalystMetrics(userData);
+                renderSelfAnalysis(userData, sosScore, assessment);
+
+                resultsContainer.style.display = 'block';
+                switchView('analyst');
+            }, 1200);
+        });
+    });
+    </script>
+    <!-- Cloudflare Web Analytics: no cookies, no personal profiles -->
+    <script type="module" src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon='{"token": "09ab1e858529456bb62637a325d1c43e"}'></script>
+</body>
+</html>
